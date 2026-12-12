@@ -1,5 +1,8 @@
 import type { StorageAPI, Write } from "./types";
-async function api<T>(path: string, data?: Write): Promise<T> {
+async function api<T>(
+  path: string,
+  data?: Write | import("./documents").Transfer,
+): Promise<T> {
   const r = await fetch(
     "/api/" + path,
     data
@@ -21,6 +24,10 @@ export const storage: StorageAPI =
   process.env.NODE_ENV === "development"
     ? (await import("./demo")).default
     : {
+        transfer: (data) => api("transfer", data),
+        versions: (p) => api("versions?path=" + encodeURIComponent(p)),
+        previous: (p, sha) =>
+          api("file?path=" + encodeURIComponent(p) + "&ref=" + sha),
         tree: () => api("tree"),
         get: (path) => api("file?path=" + encodeURIComponent(path)),
         img: (path) => "/api/file?path=" + encodeURIComponent(path),

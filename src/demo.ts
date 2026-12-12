@@ -1,3 +1,5 @@
+import { checkTransfer, changeHeading } from "./documents.ts";
+import { catalogPath } from "./libraries.ts";
 import type { StorageAPI } from "./types";
 const thumbnail = "/demo/learner.png";
 const seed = {
@@ -58,14 +60,71 @@ const initial = Object.fromEntries(
 );
 const read = (): Record<
   string,
-  { text?: string; sha: string; image?: string | null }
+  {
+    text?: string;
+    sha: string;
+    image?: string | null;
+    history?: { sha: string; date: string; text: string }[];
+    date?: string;
+  }
 > => ({
   ...initial,
   ...JSON.parse(localStorage.getItem(key) || "{}"),
 });
+function versions(file: ReturnType<typeof read>[string]) {
+  if (file?.text == null) return [];
+  return [
+    {
+      text: file.text,
+      sha: file.sha,
+      date:
+        file.date ||
+        new Date(
+          Date.UTC(2025, 9, 11, 7, 33) -
+            Math.max(0, Object.values(seed).indexOf(file.text)) * 86400000,
+        ).toISOString(),
+    },
+    ...(file.history ?? []),
+  ].slice(0, 15);
+}
 export default {
+  versions: async (p) =>
+    versions(read()[p]).map(({ date, sha }) => ({ date, sha })),
+  previous: async (p, sha) => {
+    const item = versions(read()[p]).find((v) => v.sha === sha);
+    if (!item) throw Error("版本不可用");
+    return item;
+  },
+  transfer: async (data) => {
+    const files = read();
+    checkTransfer(
+      data,
+      new Map(
+        Object.entries(files)
+          .filter(([, v]) => v.sha !== "removed")
+          .map(([k, v]) => [k, v.sha]),
+      ),
+      catalogPath,
+    );
+    const { from, to } = data,
+      sha = crypto.randomUUID();
+    files[to] = {
+      text: changeHeading(files[from].text!, from, to),
+      sha: crypto.randomUUID(),
+      history: versions(files[from]),
+      date: new Date().toISOString(),
+    };
+    files[catalogPath] = { text: data.catalog, sha };
+    delete files[from];
+    files[from] = { sha: "removed" };
+    localStorage.setItem(key, JSON.stringify(files));
+    return { sha };
+  },
   thumbnail,
-  tree: async () => Object.keys(read()),
+  tree: async () =>
+    Object.entries(read())
+      .filter(([, v]) => v.sha !== "removed")
+      .map(([path]) => path),
   get: async (p) => {
     const { text, sha } = read()[p];
     if (text == null) throw Error("文档不存在");
@@ -79,8 +138,11 @@ export default {
   put: async ({ path, text, sha, image }) => {
     const files = read();
     const current = files[path] as { sha: string } | undefined;
-    if (current?.sha !== sha) throw Error("版本有冲突，请先下载草稿");
+    if ((current?.sha === "removed" ? undefined : current?.sha) !== sha)
+      throw Error("版本有冲突，请先下载草稿");
     files[path] = {
+      history: path === catalogPath ? [] : versions(files[path]),
+      date: new Date().toISOString(),
       text,
       image: image
         ? "data:image/" + path.split(".").pop() + ";base64," + image

@@ -1,3 +1,4 @@
+import { invalidate } from "./summary";
 import type { Navigate, OpenNote, Upload } from "./types";
 import type { Root, RootContent } from "mdast";
 import React, { useEffect, useState, useRef } from "react";
@@ -99,6 +100,7 @@ export default function Note({
     wait(true);
     try {
       const result = await storage.put({ path: doc.path, text, sha: base.sha });
+      invalidate(doc.path);
       saved({ text, sha: result.sha });
       fail("");
     } catch (e) {
@@ -111,7 +113,8 @@ export default function Note({
   useEffect(() => {
     guard.current = () => {
       if (dirty || busy) {
-        fail("请先保存修改，或下载草稿后刷新");
+        if (dirty && !busy && !error) void save();
+        if (error) fail("请先处理保存失败的问题，或下载草稿后刷新");
         return true;
       }
       return false;

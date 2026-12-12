@@ -1,3 +1,10 @@
+import {
+  changeHeading,
+  checkTransfer,
+  parseDesk,
+  type Transfer,
+} from "../src/documents.ts";
+import { catalogPath, parseCatalog } from "../src/libraries.ts";
 import type { Write } from "../src/types.ts";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { createRemoteJWKSet, jwtVerify, SignJWT, importPKCS8 } from "jose";
@@ -186,7 +193,7 @@ app.get("/api/tree", async (c) => {
         (i) =>
           i.type === "blob" &&
           i.mode.startsWith("100") &&
-          (allowed(i.path) || allowed(i.path, true)),
+          (i.path === catalogPath || allowed(i.path) || allowed(i.path, true)),
       )
       .map((i) => i.path),
   );
@@ -195,12 +202,107 @@ const files = (c: Context<Bindings>, path: string) =>
   c.get("repo") +
   "/contents/" +
   path.split("/").map(encodeURIComponent).join("/");
+app.get("/api/versions", async (c) => {
+  const path = c.req.query("path") ?? "";
+  if (!allowed(path)) return c.json({ error: "路径不可用" }, 400);
+  const params = new URLSearchParams({
+    path,
+    sha: c.get("branch"),
+    per_page: "20",
+  });
+  const r = await c.get("github")(c.get("repo") + "/commits?" + params);
+  const commits: { sha: string; commit: { committer: { date: string } } }[] =
+    await r.json();
+  return c.json(
+    commits.map((x) => ({ sha: x.sha, date: x.commit.committer.date })),
+  );
+});
+app.put("/api/transfer", async (c) => {
+  const data = await c.req.json<Transfer>();
+  if (
+    !allowed(data.from) ||
+    !allowed(data.to) ||
+    typeof data.catalog !== "string" ||
+    new TextEncoder().encode(data.catalog).length > 1000000
+  )
+    return c.json({ error: "路径或清单无效" }, 400);
+  try {
+    parseCatalog(data.catalog);
+    parseDesk(data.catalog);
+  } catch {
+    return c.json({ error: "清单格式有误" }, 400);
+  }
+  const gh = c.get("github"),
+    base = c.get("repo") + "/git",
+    branch = c.get("branch").split("/").map(encodeURIComponent).join("/");
+  const head = await (await gh(base + "/ref/heads/" + branch)).json();
+  const parent = head.object.sha;
+  const commit = await (await gh(base + "/commits/" + parent)).json();
+  const snapshot = await (
+    await gh(base + "/trees/" + commit.tree.sha + "?recursive=1")
+  ).json();
+  if (snapshot.truncated) throw Error("conflict");
+  const entries: { path: string; sha: string; mode: string }[] = snapshot.tree;
+  checkTransfer(
+    data,
+    new Map(entries.map((i) => [i.path, i.sha])),
+    catalogPath,
+  );
+  if (!entries.some((i) => i.path === data.from && i.mode === "100644"))
+    throw Error("conflict");
+  const original = await gh(files(c, data.from) + "?ref=" + parent, {
+    headers: { Accept: "application/vnd.github.raw+json" },
+  });
+  const bytes = await original.arrayBuffer();
+  if (bytes.byteLength > 1000000 || (await blobSha(bytes)) !== data.sha)
+    throw Error("conflict");
+  const content = changeHeading(
+    new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes),
+    data.from,
+    data.to,
+  );
+  const entry = { mode: "100644", type: "blob" };
+  const tree = await (
+    await gh(base + "/trees", {
+      method: "POST",
+      body: JSON.stringify({
+        base_tree: commit.tree.sha,
+        tree: [
+          { ...entry, path: data.from, sha: null },
+          { ...entry, path: data.to, content },
+          { ...entry, path: catalogPath, content: data.catalog },
+        ],
+      }),
+    })
+  ).json();
+  const next = await (
+    await gh(base + "/commits", {
+      method: "POST",
+      body: JSON.stringify({
+        message: "Move note",
+        tree: tree.sha,
+        parents: [parent],
+      }),
+    })
+  ).json();
+  await gh(base + "/refs/heads/" + branch, {
+    method: "PATCH",
+    body: JSON.stringify({ sha: next.sha, force: false }),
+  });
+  return c.json({
+    sha: await blobSha(new TextEncoder().encode(data.catalog).buffer),
+  });
+});
 app.get("/api/file", async (c) => {
   const p = c.req.query("path") ?? "";
+  const ref = c.req.query("ref");
+  if (ref && (!allowed(p) || !/^([a-f0-9]{40})$/.test(ref)))
+    return c.json({ error: "版本无效" }, 400);
   const media = allowed(p, true);
-  if (!media && !allowed(p)) return c.json({ error: "路径不可用" }, 400);
+  if (p !== catalogPath && !media && !allowed(p))
+    return c.json({ error: "路径不可用" }, 400);
   const r = await c.get("github")(
-    files(c, p) + "?ref=" + encodeURIComponent(c.get("branch")),
+    files(c, p) + "?ref=" + encodeURIComponent(ref || c.get("branch")),
     { headers: { Accept: "application/vnd.github.raw+json" } },
   );
   if (media)
@@ -235,11 +337,19 @@ export function toBase64(bytes: Uint8Array) {
 }
 app.put("/api/file", async (c) => {
   const { path, text, sha, image } = await c.req.json<Write>();
+  if (path === catalogPath) {
+    try {
+      parseCatalog(text ?? "");
+      parseDesk(text);
+    } catch {
+      return c.json({ error: "知识库清单无效" }, 400);
+    }
+  }
   const media = allowed(path, true) && !path.toLowerCase().endsWith(".svg");
   if (
     media
       ? sha || typeof image !== "string" || image.length > 7000000 || !image
-      : !allowed(path) ||
+      : (path !== catalogPath && !allowed(path)) ||
         typeof text !== "string" ||
         new TextEncoder().encode(text).length > 1000000 ||
         (sha && !/^[a-f0-9]{40}$/.test(sha))

@@ -1,0 +1,343 @@
+.library {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.library aside {
+  background: #fafafa;
+  width: 254px;
+  padding: 12px;
+  gap: 2px;
+}
+.lib-brand,
+.lib-head,
+.lib-bar,
+.lib-bar > div,
+.lib-actions,
+.lib-pin,
+.lib-label,
+.lib-common > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lib-brand {
+  font-size: 16px;
+  font-weight: 600;
+}
+.lib-brand > svg {
+  background: var(--green);
+  color: white;
+  border-radius: 7px;
+  padding: 5px;
+  width: 28px;
+  height: 28px;
+}
+.lib-brand button:first-of-type,
+.lib-nav small,
+.lib-nav svg:last-child:not(:first-child),
+.lib-head .primary,
+.lib-common button[aria-expanded] {
+  margin-left: auto;
+}
+.lib-brand button,
+.lib-nav small {
+  color: #808884;
+}
+.library .find {
+  background: #efefef;
+}
+.library .add {
+  background: white;
+}
+.lib-nav,
+.lib-index button {
+  line-height: 32px;
+  justify-content: flex-start;
+  padding: 0 9px;
+  gap: 10px;
+}
+.lib-nav.current {
+  margin: 14px 0 4px;
+  font-weight: 400;
+}
+.lib-index {
+  overflow: auto;
+  flex: 1;
+}
+.lib-index button {
+  width: 100%;
+  color: #585a5a;
+  padding-left: 20px;
+}
+.lib-label,
+.lib-link > span {
+  min-width: 0;
+  gap: 5px;
+}
+.lib-label span,
+.lib-link small,
+.lib-docs button span {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.lib-label svg {
+  color: #8a918e;
+  width: 12px;
+  height: 12px;
+}
+.lib-book {
+  fill: #c1ddff;
+  stroke: #3479c9;
+  stroke-width: 1.45;
+}
+.library main {
+  padding: 22px 36px 130px;
+  min-width: 0;
+}
+.lib-head {
+  height: 36px;
+  margin-bottom: 18px;
+}
+.lib-head h1 {
+  font: 500 18px/1.5715 var(--font-ui);
+  margin: 0;
+}
+.lib-common {
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 12px 16px 22px;
+  margin-bottom: 28px;
+}
+.lib-common > div:first-child {
+  color: #585a5a;
+  margin-bottom: 3px;
+}
+.lib-common button[aria-expanded] svg {
+  width: 13px;
+}
+.lib-common button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.lib-common .lib-grid {
+  column-gap: 8px;
+}
+.lib-tile {
+  position: relative;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+.lib-tile:hover {
+  border-color: #c7cfcb;
+}
+.lib-common .lib-tile {
+  border-color: #f0f1f1;
+  border-radius: 6px;
+}
+.lib-link {
+  justify-content: flex-start;
+  padding: 18px 50px 18px 20px;
+  text-align: left;
+  font-weight: 500;
+  line-height: 24px;
+  font-size: 16px;
+  width: 100%;
+  gap: 10px;
+}
+.lib-link .lib-book {
+  width: 22px;
+  height: 24px;
+}
+.lib-link small {
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.lib-common .lib-link,
+.lib-list .lib-link {
+  height: 62px;
+  padding: 8px 20px;
+  font-size: 14px;
+}
+.lib-common small {
+  line-height: 20px;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.lib-bar {
+  gap: 3px;
+}
+.lib-bar > div {
+  background: #f5f5f5;
+  border-radius: 8px;
+  padding: 2px;
+  margin-right: auto;
+  gap: 0;
+}
+.lib-bar > div button {
+  padding: 5px 15px;
+}
+.lib-bar > div button[aria-pressed="true"] {
+  background: white;
+  font-weight: 500;
+  line-height: 24px;
+  box-shadow: 0 1px 5px #0001;
+}
+.library h2 {
+  font-size: 14px;
+  margin: 30px 0 15px;
+}
+.lib-docs {
+  padding: 0 16px 16px;
+}
+.lib-docs button {
+  width: 100%;
+  color: #717976;
+  justify-content: flex-start;
+  gap: 9px;
+  text-align: left;
+  padding: 5px;
+}
+.lib-docs button:before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: #9da39f;
+  border-radius: 50%;
+  flex: none;
+}
+.lib-docs small {
+  padding: 7px;
+}
+.lib-more,
+.lib-restore {
+  position: absolute;
+  right: 12px;
+  top: 15px;
+  color: #737b77;
+}
+.lib-more .menu {
+  min-width: 146px;
+  color: #262626;
+  top: 33px;
+}
+.lib-red {
+  color: #c53b38;
+}
+.lib-list .lib-tile {
+  margin-bottom: 8px;
+}
+.lib-list .lib-link,
+.lib-tile:has(.lib-restore) .lib-link {
+  padding-right: 90px;
+}
+.lib-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #808985;
+  gap: 12px;
+  padding: 60px 0;
+}
+.lib-empty svg {
+  width: 32px;
+  height: 32px;
+}
+.library dialog {
+  width: min(448px, 92vw);
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.library form label {
+  display: block;
+  margin-top: 16px;
+}
+.library form textarea {
+  min-height: 85px;
+  display: block;
+  border: 1px solid #ccd2d7;
+  padding: 10px;
+  margin-top: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  border-radius: 6px;
+}
+.library form .lib-pin {
+  display: flex;
+  margin: 16px 0;
+}
+.library .lib-pin input {
+  width: 16px;
+  margin: 0;
+}
+.lib-actions {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.lib-actions .danger {
+  background: #c53b38;
+}
+.lib-mobile {
+  display: none;
+}
+.brand .back-library {
+  margin: 0;
+  color: inherit;
+  opacity: 1;
+  padding: 0;
+}
+@media (max-width: 1120px) {
+  .lib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .library main {
+    padding: 20px 24px 130px;
+  }
+}
+@media (max-width: 820px) {
+  .library aside:not(.drawer) {
+    display: none;
+  }
+  .lib-mobile {
+    display: flex;
+  }
+  .library main {
+    padding: 16px 16px 140px;
+  }
+  .lib-bar > div button {
+    padding: 4px 9px;
+  }
+}
+@media (max-width: 600px) {
+  .lib-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .lib-common {
+    padding: 8px 10px 12px;
+  }
+  .lib-common .lib-link {
+    height: 54px;
+    padding: 6px 12px;
+  }
+}
+
+@media (max-width: 430px) {
+  .lib-bar > div button {
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+  .lib-bar > button {
+    padding: 4px;
+  }
+}

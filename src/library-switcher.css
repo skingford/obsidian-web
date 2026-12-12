@@ -1,0 +1,120 @@
+.switch-panel {
+  position: fixed;
+  z-index: 12;
+  width: min(314px, calc(100vw - 16px));
+  height: min(372px, calc(100dvh - 92px));
+  background: #fff;
+  box-shadow: 0 8px 16px 4px rgb(0 0 0 / 4%);
+  border: 1px solid #e7e9e8;
+  border-radius: 8px;
+  padding: 12px 16px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  color: #262626;
+}
+.switch-tabs {
+  display: flex;
+  align-self: flex-start;
+  background: rgb(0 0 0 / 4%);
+  padding: 2px;
+  border-radius: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  flex: none;
+}
+.switch-tabs button {
+  min-height: 28px;
+  line-height: 24px;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.switch-tabs button[aria-pressed="true"] {
+  font-weight: 500;
+  background: white;
+  box-shadow: 0 2px 8px #0000000d;
+}
+.switch-search {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+  flex: none;
+  height: 30px;
+  border-radius: 6px;
+}
+.switch-search input {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  font-size: 14px;
+  line-height: 22px;
+}
+.switch-search input:focus-visible {
+  outline: 0;
+}
+.switch-search:focus-within {
+  box-shadow: inset 0 0 0 1px #eff0f0;
+}
+.switch-search input::placeholder {
+  color: rgb(0 0 0 / 25%);
+}
+.switch-search button {
+  min-height: 24px;
+  padding: 4px;
+  color: var(--gray);
+}
+.switch-items {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.switch-item {
+  height: 57px;
+  border-radius: 0;
+  border-bottom: 1px solid #f4f5f5;
+  width: 100%;
+  padding: 0 12px;
+  justify-content: flex-start;
+  gap: 0;
+  line-height: 1.35;
+}
+.switch-item:hover,
+.switch-item[data-focused="true"] {
+  background: #f7f8f8;
+}
+.switch-item span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.switch-item svg:first-child {
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  color: #3273bd;
+  fill: #bcdcff;
+  stroke-width: 1.35;
+}
+.switch-item svg:last-child {
+  color: var(--gray);
+  width: 13px;
+  height: 14px;
+  margin-left: 5px;
+}
+.switch-items [role="status"] {
+  padding: 30px 0;
+  text-align: center;
+  color: var(--gray);
+  font-size: 13px;
+}
+@media (max-width: 300px) {
+  .switch-panel {
+    padding-inline: 8px;
+  }
+  .switch-tabs button {
+    padding-inline: 4px;
+  }
+}

@@ -1,3 +1,4 @@
+import type { Transfer, Version } from "./documents";
 export type NoteData = { text: string; sha: string };
 export type OpenNote = NoteData & { path: string; ticket: number };
 export type Write =
@@ -5,6 +6,9 @@ export type Write =
   | { path: string; image: string; sha?: never; text?: never };
 export type StorageAPI = {
   thumbnail?: string;
+  transfer: (data: Transfer) => Promise<{ sha: string }>;
+  versions: (path: string) => Promise<Version[]>;
+  previous: (path: string, sha: string) => Promise<NoteData>;
   tree: () => Promise<string[]>;
   get: (path: string) => Promise<NoteData>;
   img: (path: string) => string | undefined;
