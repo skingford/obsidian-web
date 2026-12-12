@@ -1,13 +1,15 @@
-export const imageType = (p) =>
-  ({
-    png: "image/png",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    gif: "image/gif",
-    webp: "image/webp",
-    svg: "image/svg+xml",
-  })[p.split(".").pop().toLowerCase()];
-export function allowed(path, media = false) {
+export const imageType = (p: string) =>
+  (
+    ({
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+      svg: "image/svg+xml",
+    }) as Record<string, string>
+  )[p.split(".").pop()!.toLowerCase()];
+export function allowed(path: string, media = false) {
   if (
     typeof path !== "string" ||
     path.length > 768 ||
@@ -21,8 +23,8 @@ export function allowed(path, media = false) {
     ? /^raw\/assets\/.+\.(png|jpe?g|gif|webp|svg)$/i.test(path)
     : /^(wiki|收藏)\/.+\.md$/i.test(path);
 }
-export const title = (p) => p.split("/").pop().replace(/\.md$/i, "");
-export function resolvePath(paths, link, from) {
+export const title = (p: string) => p.split("/").pop()!.replace(/\.md$/i, "");
+export function resolvePath(paths: string[], link: string, from: string) {
   let target = link.split("|")[0].split("#")[0];
   try {
     target = decodeURIComponent(target);

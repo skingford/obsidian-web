@@ -1,4 +1,21 @@
+import type { StorageAPI } from "./types";
+const thumbnail = "/demo/learner.png";
 const seed = {
+  "收藏/科学上网.md": "# 科学上网\n\n网络工具与阅读记录",
+  "收藏/AI工具.md": "# AI工具\n\n[[chatGPT]]",
+  "收藏/英语.md": `# 英语
+
+[Qwerty Learner 官网 — 为键盘工作者设计的英语学习软件](https://qwerty.kaiyi.cool/ "专为键盘工作者设计的英语学习软件，结合打字练习与单词记忆，支持音标发音、默写模式、多样词库，高效提升英语水平和打字技能。")
+
+https://github.com/luzhenhua/NCE-Flow
+
+https://github.com/iChochy/NCE`,
+  "收藏/chatGPT.md": "# chatGPT\n\n[[AI工具]]",
+  "收藏/排名网站.md": "# 排名网站\n\nhttps://www.similarweb.com/",
+  "收藏/设计网站.md": "# 设计网站\n\nhttps://www.figma.com/",
+  "收藏/画室/灵感.md": "# 灵感\n\n[[设计网站]]",
+  "收藏/个人资料/阅读清单.md": "# 阅读清单\n\n[[英语]]",
+  "收藏/副业/订单.md": "# 订单\n\n| 日期 | 项目 |\n| --- | --- |",
   "wiki/笔记方法/个人知识库迁移计划.md": `# 个人知识库迁移计划
 
 从语雀搬到 Obsidian，我想先试着把最常用的一本笔记带过去。选一篇有图片、一篇有表格，再选一篇被很多地方引用的文章。
@@ -34,36 +51,43 @@ const seed = {
   "wiki/编程开发/Git 备忘录.md": "# Git 备忘录\n\n用 git status 查看工作区。",
   "wiki/AI 工作流/写作流程.md": "# 写作流程\n\n先列出问题，再收集证据。",
   "wiki/阅读摘录/读书清单.md": "# 读书清单\n\n- 如何阅读一本书",
-  "收藏/工具.md": "# 工具\n\n- Obsidian",
 };
 const key = "moye-demo-v1";
-const read = () =>
-  JSON.parse(localStorage.getItem(key) || "null") ||
-  Object.fromEntries(
-    Object.entries(seed).map(([path, text]) => [
-      path,
-      { text, sha: "original" },
-    ]),
-  );
+const initial = Object.fromEntries(
+  Object.entries(seed).map(([path, text]) => [path, { text, sha: "original" }]),
+);
+const read = (): Record<
+  string,
+  { text?: string; sha: string; image?: string | null }
+> => ({
+  ...initial,
+  ...JSON.parse(localStorage.getItem(key) || "{}"),
+});
 export default {
+  thumbnail,
   tree: async () => Object.keys(read()),
-  get: async (p) => read()[p],
-  img: (p) => read()[p]?.image,
+  get: async (p) => {
+    const { text, sha } = read()[p];
+    if (text == null) throw Error("文档不存在");
+    return { text, sha };
+  },
+  img: (p) => read()[p]?.image ?? undefined,
   search: async (q) =>
     Object.entries(read())
       .filter(([, v]) => v.text?.toLowerCase().includes(q.toLowerCase()))
       .map(([p]) => p),
   put: async ({ path, text, sha, image }) => {
     const files = read();
-    if (files[path]?.sha !== sha) throw Error("版本有冲突，请先下载草稿");
+    const current = files[path] as { sha: string } | undefined;
+    if (current?.sha !== sha) throw Error("版本有冲突，请先下载草稿");
     files[path] = {
       text,
       image: image
         ? "data:image/" + path.split(".").pop() + ";base64," + image
-        : null,
+        : undefined,
       sha: crypto.randomUUID(),
     };
     localStorage.setItem(key, JSON.stringify(files));
     return files[path];
   },
-};
+} satisfies StorageAPI;

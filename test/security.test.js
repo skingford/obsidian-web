@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
-import app, { protect, blobSha, toBase64 } from "../worker/index.js";
-import { allowed, resolvePath } from "../shared.js";
+import app, { protect, blobSha, toBase64 } from "../worker/index.ts";
+import { allowed, resolvePath } from "../shared.ts";
 test("rejects unsigned requests before assets or GitHub", async () => {
   for (const path of [
     "/",
@@ -76,7 +76,7 @@ test("stale demo edits cannot overwrite a newer revision", async (t) => {
     setItem: (k, v) => data.set(k, v),
   };
   t.after(() => delete globalThis.localStorage);
-  const { default: store } = await import("../src/demo.js");
+  const { default: store } = await import("../src/demo.ts");
   const path = "wiki/test.md";
   const { sha } = await store.put({ path, text: "first" });
   await store.put({ path, text: "second", sha });

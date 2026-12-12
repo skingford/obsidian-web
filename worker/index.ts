@@ -1,10 +1,32 @@
-import { Hono } from "hono";
+import type { Write } from "../src/types.ts";
+import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { createRemoteJWKSet, jwtVerify, SignJWT, importPKCS8 } from "jose";
-import { allowed, imageType } from "../shared.js";
+import { allowed, imageType } from "../shared.ts";
 
-const app = new Hono();
-let keys, issuer, installation;
-export async function identify(request, env) {
+type Env = {
+  ACCESS_ISSUER: string;
+  ACCESS_AUD: string;
+  OWNER_EMAIL: string;
+  GH_INSTALLATION_ID: string;
+  GH_APP_ID: string;
+  GH_PRIVATE_KEY: string;
+  GH_REPO: string;
+  GH_BRANCH?: string;
+  ASSETS: { fetch(r: Request): Promise<Response> };
+};
+type Bindings = {
+  Bindings: Env;
+  Variables: {
+    github: (path: string, options?: RequestInit) => Promise<Response>;
+    repo: string;
+    branch: string;
+  };
+};
+const app = new Hono<Bindings>();
+let keys: ReturnType<typeof createRemoteJWKSet>,
+  issuer: string,
+  installation: { id: string; value: string; until: number } | undefined;
+export async function identify(request: Request, env: Env) {
   const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
   if (
     !jwt ||
@@ -29,7 +51,7 @@ export async function identify(request, env) {
   );
 }
 
-export function protect(verify) {
+export function protect(verify: typeof identify): MiddlewareHandler<Bindings> {
   return async (c, next) => {
     const req = c.req.raw;
     if (!(await verify(req, c.env).catch(() => false)))
@@ -41,24 +63,38 @@ export function protect(verify) {
     )
       return c.text("Forbidden", 403);
     await next();
+    let scripts = "script-src 'self'";
+    if (c.res.headers.get("content-type")?.includes("text/html")) {
+      const nonce = crypto.randomUUID().replaceAll("-", "");
+      scripts += " 'nonce-" + nonce + "'";
+      const headers = new Headers(c.res.headers);
+      for (const key of ["Content-Length", "Content-Encoding", "ETag"])
+        headers.delete(key);
+      const html = (await c.res.text()).replace(
+        /<script(?=[\s>])/g,
+        '<script nonce="' + nonce + '"',
+      );
+      c.res = new Response(html, { status: c.res.status, headers });
+    }
     c.header("Cache-Control", "private, no-store");
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "no-referrer");
     c.header(
       "Content-Security-Policy",
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+      scripts +
+        "; default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
     );
   };
 }
 app.use("*", protect(identify));
-function headers(token) {
+function headers(token: string) {
   return {
     Authorization: "Bearer " + token,
     "User-Agent": "private-notes",
     "Content-Type": "application/json",
   };
 }
-async function token(e) {
+async function token(e: Env) {
   if (
     installation?.id === e.GH_INSTALLATION_ID &&
     installation?.until > Date.now()
@@ -136,7 +172,13 @@ app.get("/api/tree", async (c) => {
       encodeURIComponent(c.get("branch")) +
       "?recursive=1",
   );
-  const { tree, truncated } = await r.json();
+  const {
+    tree,
+    truncated,
+  }: {
+    tree: { path: string; type: string; mode: string }[];
+    truncated: boolean;
+  } = await r.json();
   if (truncated) return c.json({ error: "目录超出 GitHub 单次读取上限" }, 413);
   return c.json(
     tree
@@ -149,12 +191,12 @@ app.get("/api/tree", async (c) => {
       .map((i) => i.path),
   );
 });
-const files = (c, path) =>
+const files = (c: Context<Bindings>, path: string) =>
   c.get("repo") +
   "/contents/" +
   path.split("/").map(encodeURIComponent).join("/");
 app.get("/api/file", async (c) => {
-  const p = c.req.query("path");
+  const p = c.req.query("path") ?? "";
   const media = allowed(p, true);
   if (!media && !allowed(p)) return c.json({ error: "路径不可用" }, 400);
   const r = await c.get("github")(
@@ -178,21 +220,21 @@ app.get("/api/file", async (c) => {
     sha: await blobSha(bytes),
   });
 });
-export async function blobSha(bytes) {
+export async function blobSha(bytes: ArrayBuffer) {
   const blob = new Blob(["blob " + bytes.byteLength + "\0", bytes]);
   const digest = await crypto.subtle.digest("SHA-1", await blob.arrayBuffer());
   return Array.from(new Uint8Array(digest), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
 }
-export function toBase64(bytes) {
+export function toBase64(bytes: Uint8Array) {
   let s = "";
   for (let i = 0; i < bytes.length; i += 16384)
     s += String.fromCharCode(...bytes.subarray(i, i + 16384));
   return btoa(s);
 }
 app.put("/api/file", async (c) => {
-  const { path, text, sha, image } = await c.req.json();
+  const { path, text, sha, image } = await c.req.json<Write>();
   const media = allowed(path, true) && !path.toLowerCase().endsWith(".svg");
   if (
     media
@@ -224,7 +266,9 @@ app.get("/api/search", async (c) => {
       ),
   );
   return c.json(
-    (await r.json()).items.map((i) => i.path).filter((p) => allowed(p)),
+    ((await r.json()) as { items: { path: string }[] }).items
+      .map((i) => i.path)
+      .filter((p) => allowed(p)),
   );
 });
 app.get("*", (c) => c.env.ASSETS.fetch(c.req.raw));

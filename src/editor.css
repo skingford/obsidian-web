@@ -1,0 +1,340 @@
+.shell[data-mode="edit"] > main > header {
+  display: none;
+}
+.shell[data-mode="edit"] > main {
+  isolation: isolate;
+  container-type: inline-size;
+}
+main:has(.writing) {
+  scroll-padding-top: 54px;
+}
+.writing {
+  --font: 15px;
+  --inset: clamp(32px, 4.35vw, 90px);
+  min-height: 100%;
+}
+.edit-bar,
+.commands,
+.finish,
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #fff;
+}
+.edit-bar {
+  height: 46px;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  border-bottom: 1px solid #f1f1f1;
+  padding: 4px 16px 0 max(8px, calc(var(--inset) - 53px));
+  gap: 10px;
+}
+.edit-bar i,
+.card-actions i {
+  width: 1px;
+  height: 22px;
+  background: #eee;
+  margin: 0 4px;
+  flex: none;
+}
+.commands {
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  color: #545958;
+}
+.commands button[aria-label="表格"] {
+  color: var(--green);
+}
+.commands svg,
+.finish svg {
+  width: 17px;
+  height: 17px;
+}
+.commands select {
+  border: none;
+  background: white;
+  color: inherit;
+  font: inherit;
+  padding: 5px 4px;
+  margin: 0 3px;
+}
+.commands button:hover,
+.card-actions button:hover {
+  color: #171717;
+  background: #f2f3f3;
+}
+.finish {
+  margin-left: auto;
+}
+.finish button[aria-pressed="true"] {
+  color: var(--green);
+  background: #e5f9f0;
+}
+.paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 217px;
+  gap: 66px;
+  padding: 44px var(--inset) 84px;
+}
+.outline {
+  position: sticky;
+  top: 90px;
+  align-self: start;
+  max-height: calc(100dvh - 130px);
+  overflow: auto;
+  line-height: 22px;
+}
+.outline strong {
+  display: block;
+  margin-bottom: 10px;
+}
+.outline button {
+  text-align: left;
+  display: block;
+  white-space: normal;
+  width: 100%;
+  overflow-wrap: anywhere;
+  color: #696d6c;
+}
+.mobile-outline {
+  display: none;
+}
+.manuscript {
+  min-width: 0;
+}
+.manuscript > .cm-editor {
+  font-size: var(--font);
+  line-height: 1.6;
+  min-height: calc(100dvh - 180px);
+}
+.manuscript > .cm-editor.cm-focused {
+  outline: none;
+}
+.manuscript > .cm-editor > .cm-scroller {
+  font-family: inherit;
+  overflow: visible;
+}
+.manuscript > .cm-editor > .cm-scroller > .cm-content {
+  padding: 8px 0 100px;
+  caret-color: #262626;
+  overflow-wrap: anywhere;
+}
+.manuscript > .cm-editor > .cm-scroller > .cm-content > .cm-line {
+  padding: 0;
+}
+.manuscript .md-heading {
+  font-size: 1.25em;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.manuscript .md-h1 {
+  font-size: 2.4em;
+}
+.manuscript .md-h2 {
+  font-size: 1.65em;
+}
+.manuscript .md-h3 {
+  font-size: 1.35em;
+}
+.md-link {
+  color: #1677ff;
+}
+.md-code {
+  background: #f4f5f6;
+  font-family: ui-monospace, monospace;
+}
+.md-bold {
+  font-weight: 700;
+}
+.md-italic {
+  font-style: italic;
+}
+.md-strike {
+  text-decoration: line-through;
+}
+.md-quote {
+  color: #67716d;
+}
+.plain .cm-editor .cm-scroller {
+  font-family: ui-monospace, monospace;
+}
+.writing .editor-card {
+  display: inline-flex;
+  width: 100%;
+  vertical-align: top;
+  white-space: normal;
+  cursor: pointer;
+  position: relative;
+  margin: 0;
+  line-height: 24px;
+  color: #262626;
+}
+.editor-card:hover,
+.editor-card.chosen {
+  border-color: #78b4ff;
+}
+.editor-card:hover::before,
+.editor-card.chosen::before {
+  content: "";
+  position: absolute;
+  left: -19px;
+  top: 5px;
+  width: 9px;
+  height: 14px;
+  background: radial-gradient(circle, #606060 1px, transparent 1.2px) 0 0/5px
+    5px;
+}
+.card-actions {
+  position: fixed;
+  transform: translateX(-50%);
+  box-shadow: 0 5px 20px #0001;
+  border: 1px solid #e4e6e5;
+  border-radius: 4px;
+  padding: 4px 10px;
+  gap: 2px;
+  z-index: 3;
+}
+.card-actions i {
+  height: 16px;
+}
+.count,
+.shortcuts {
+  position: fixed;
+  bottom: 10px;
+  left: calc(100vw - 100cqw + 10px);
+  font-size: 12px;
+  color: #969c99;
+  background: white;
+  z-index: 2;
+}
+.shortcuts {
+  bottom: 40px;
+  left: auto;
+  right: 24px;
+  box-shadow: 0 5px 18px #0002;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  color: #262626;
+}
+.shortcuts svg {
+  width: 20px;
+  height: 20px;
+}
+.writing dialog p {
+  display: flex;
+}
+.writing dialog kbd {
+  color: #666;
+}
+.manuscript .cm-panels-top {
+  position: sticky;
+  top: 46px;
+  z-index: 2;
+}
+@container (max-width: 1150px) {
+  .paper {
+    grid-template-columns: minmax(0, 1fr) 160px;
+    gap: 34px;
+  }
+}
+@container (max-width: 880px) {
+  .writing {
+    --inset: 22px;
+  }
+  .edit-bar {
+    padding: 0 6px;
+    gap: 2px;
+  }
+  .finish {
+    border-left: 1px solid #eee;
+  }
+  .finish button {
+    padding: 6px;
+  }
+  .mobile-outline {
+    display: flex;
+  }
+  .paper {
+    display: block;
+    padding-top: 20px;
+  }
+  .outline,
+  .shortcuts {
+    display: none;
+  }
+  .outline.visible {
+    display: block;
+    position: fixed;
+    top: 48px;
+    right: 8px;
+    z-index: 3;
+    background: white;
+    padding: 14px;
+    width: 210px;
+    box-shadow: 0 4px 18px #0002;
+  }
+  .manuscript .md-h1 {
+    font-size: 1.85em;
+  }
+  .editor-card img {
+    width: 54px;
+    height: 54px;
+  }
+}
+
+.md-picture {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.md-fence {
+  font-family: ui-monospace, monospace;
+  background: #f6f8fa;
+}
+.manuscript input[type="checkbox"] {
+  cursor: pointer;
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+  margin: 0 4px 2px 0;
+}
+.manuscript .tbl-table-widget {
+  position: relative;
+}
+.manuscript .select-table {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  color: #7c8783;
+  border-radius: 3px;
+}
+.manuscript .select-table:hover,
+.manuscript .select-table:focus {
+  color: white;
+  background: var(--green);
+  outline: none;
+}
+.manuscript .tbl-table-widget:has(.select-table:focus) .tbl-table-wrapper {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+.manuscript .tbl-table-wrapper {
+  width: calc(100% - 16px);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.manuscript .tbl-table {
+  min-width: 100%;
+}
