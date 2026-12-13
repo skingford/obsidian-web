@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import { removeTable, tableBounds } from "./table-source";
 import { EditorView, keymap } from "@codemirror/view";
 import { TableSource } from "./table-source";
-import { Compartment, EditorState, Transaction } from "@codemirror/state";
+import { Compartment, Transaction } from "@codemirror/state";
 import {
   defaultKeymap,
   history,
@@ -70,6 +70,8 @@ import {
   Grip,
 } from "lucide-react";
 import { livePreview, sourceMode, toggleSource, wrap, lines } from "./markdown";
+import { enterFence } from "./fence-input";
+import { MarkdownFile } from "./markdown-file";
 import "./editor.css";
 
 const codeLanguages = new Map(
@@ -175,11 +177,11 @@ export default function Editor({
   const callbacks = useRef({ edit, upload, paths });
   callbacks.current = { edit, upload, paths };
   useLayoutEffect(() => {
+    const file = new MarkdownFile(text);
     const view = new EditorView({
       parent: host.current!,
       doc: text,
       extensions: [
-        EditorState.lineSeparator.of(text.includes("\r\n") ? "\r\n" : "\n"),
         markdown({
           extensions: GFM,
           codeLanguages: (name) =>
@@ -199,6 +201,16 @@ export default function Editor({
           spellcheck: "false",
         }),
         keymap.of([
+          {
+            key: "Enter",
+            run(view) {
+              if (view.composing || view.state.field(sourceMode)) return false;
+              const transaction = enterFence(view.state);
+              if (!transaction) return false;
+              view.dispatch(transaction);
+              return true;
+            },
+          },
           ...["**", "*"].map((mark, i) => ({
             key: i ? "Mod-i" : "Mod-b",
             run: (v: EditorView) => {
@@ -226,11 +238,9 @@ export default function Editor({
             const changes = state.field(sourceMode)
               ? []
               : originals.current.restore(state.doc);
+            file.update(u.startState.doc, state.doc, u.changes);
             callbacks.current.edit(
-              state
-                .changes(changes)
-                .apply(state.doc)
-                .sliceString(0, undefined, state.lineBreak),
+              file.serialize(state.changes(changes).apply(state.doc)),
             );
           }
           if (u.selectionSet || u.docChanged) {

@@ -4,6 +4,7 @@ import { EditorView, Decoration, WidgetType } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import { allowed, resolvePath } from "../shared";
 import { storage } from "./storage";
+import { propertiesEnd } from "./fence-input";
 
 export const toggleSource = StateEffect.define<boolean>();
 export const sourceMode = StateField.define({
@@ -133,18 +134,25 @@ function decorate(state: EditorState) {
   const ranges: Range<Decoration>[] = [];
   const { doc } = state;
   const { from: start, to: end } = state.selection.main;
-  const mark = (from: number, to: number, cls: string) => {
-    if (from < to) ranges.push(Decoration.mark({ class: cls }).range(from, to));
+  const mark = (from: number, to: number, cls: string, tagName = "span") => {
+    if (from < to)
+      ranges.push(Decoration.mark({ class: cls, tagName }).range(from, to));
   };
   const hide = (from: number, to: number) => {
     if (from < to) ranges.push(Decoration.replace({}).range(from, to));
   };
   const focus = state.field(editing);
+  const front = propertiesEnd(doc);
+  const hideMarker = (from: number, to: number) => {
+    // Reveal a delimiter when the caret moves inside it to edit the syntax.
+    if (!(focus && start === end && from < start && start < to)) hide(from, to);
+  };
   const first = doc.lineAt(start),
     last = doc.lineAt(end);
   syntaxTree(state).iterate({
     enter(ref) {
       const { from, to, name } = ref;
+      if (name !== "Document" && from < front) return false;
       const active = focus && from <= last.to && to >= first.from;
       const line = doc.lineAt(from);
       if (name === "Table") return false;
@@ -189,14 +197,30 @@ function decorate(state: EditorState) {
         hide(from - 1, from + Math.max(1, alias + 1));
         hide(to - 1, to + 1);
       }
-      if (name === "FencedCode") mark(from, to, "md-fence");
+      if (name === "FencedCode") {
+        const lastLine = doc.lineAt(to).number;
+        for (let i = line.number; i <= lastLine; i++)
+          ranges.push(
+            Decoration.line({ class: "md-fence" }).range(doc.line(i).from),
+          );
+        for (const marker of ref.node.getChildren("CodeMark")) {
+          const boundary = doc.lineAt(marker.from);
+          if (!focus || boundary.to < start || boundary.from > end)
+            hide(marker.from, marker.to);
+        }
+        return false;
+      }
       if (name.startsWith("ATXHeading")) {
+        const depth = name.at(-1)!;
+        const prefixEnd = from + Number(depth);
+        if (active && prefixEnd === to) return false;
         ranges.push(
-          Decoration.line({ class: "md-heading md-h" + name.at(-1) }).range(
-            line.from,
-          ),
+          Decoration.line({
+            class: "md-heading md-h" + depth,
+            attributes: { role: "heading", "aria-level": depth },
+          }).range(line.from),
         );
-        if (!active) hide(from, Math.min(from + Number(name.at(-1)) + 1, to));
+        hideMarker(from, Math.min(prefixEnd + 1, to));
       }
       if (name === "Link" && !active && from === line.from && to === line.to) {
         const match = line.text.match(
@@ -221,13 +245,13 @@ function decorate(state: EditorState) {
           return false;
         }
       }
-      if (name === "StrongEmphasis") mark(from, to, "md-bold");
-      if (name === "Emphasis") mark(from, to, "md-italic");
-      if (name === "Strikethrough") mark(from, to, "md-strike");
-      if (name === "InlineCode") mark(from, to, "md-code");
+      if (name === "StrongEmphasis") mark(from, to, "md-bold", "strong");
+      if (name === "Emphasis") mark(from, to, "md-italic", "em");
+      if (name === "Strikethrough") mark(from, to, "md-strike", "s");
+      if (name === "InlineCode") mark(from, to, "md-code", "code");
       if (name === "Blockquote") mark(from, to, "md-quote");
-      if (!active && ["EmphasisMark", "StrikethroughMark"].includes(name))
-        hide(from, to);
+      if (["EmphasisMark", "StrikethroughMark", "CodeMark"].includes(name))
+        hideMarker(from, to);
     },
   });
   return Decoration.set(ranges, true);
